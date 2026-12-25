@@ -1,209 +1,848 @@
-<div class="max-w-7xl mx-auto p-4 lg:p-8 space-y-6">
+<div class="max-w-7xl mx-auto p-4 lg:p-6 space-y-5">
   <!-- Header -->
-  <header class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-zinc-900/50 border border-white/5 p-6 rounded-2xl backdrop-blur-xl">
+  <header class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-zinc-900/60 border border-white/5 p-5 rounded-2xl backdrop-blur-xl">
     <div class="flex items-center gap-4">
-      <div class="p-3 bg-emerald-500/10 rounded-xl">
-        <mat-icon class="text-emerald-500 scale-125">analytics</mat-icon>
+      <div class="p-3 bg-emerald-500/10 border border-emerald-500/20 rounded-xl shrink-0">
+        <mat-icon class="text-emerald-400">analytics</mat-icon>
       </div>
       <div>
-        <h1 class="text-2xl font-bold tracking-tight text-white">KilltradR <span class="text-emerald-500">Autonomous</span></h1>
-        <p class="text-sm text-zinc-400">Scale, Trade, and Dominate BloFin Markets</p>
+        <div class="flex items-center gap-3 flex-wrap">
+          <h1 class="text-2xl font-bold tracking-tight text-white">
+            KilltradR <span class="text-emerald-400">Autonomous</span>
+          </h1>
+          @if (state()?.connectors; as conn) {
+            <div class="flex items-center gap-2 text-[11px] font-medium text-zinc-400">
+              <span
+                class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-white/[0.03] border border-white/5"
+                [title]="conn.blofinPublicReachable ? 'BloFin public market feed connected' : 'Waiting for BloFin market feed'"
+              >
+                <span class="w-1.5 h-1.5 rounded-full" [class]="conn.blofinPublicReachable ? 'bg-emerald-400' : 'bg-zinc-600'"></span>
+                Market Feed
+              </span>
+              <span
+                class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-white/[0.03] border border-white/5"
+                [title]="conn.blofinAuthConfigured ? 'BloFin execution keys configured on server' : 'Add BloFin keys in server secrets to trade live'"
+              >
+                <span class="w-1.5 h-1.5 rounded-full" [class]="conn.blofinAuthConfigured ? 'bg-emerald-400' : 'bg-amber-400'"></span>
+                Trade Auth
+              </span>
+              <span
+                class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-white/[0.03] border border-white/5"
+                [title]="conn.geminiConfigured ? 'Gemini AI decision engine ready' : 'Add GEMINI_API_KEY in server secrets'"
+              >
+                <span class="w-1.5 h-1.5 rounded-full" [class]="conn.geminiConfigured ? 'bg-indigo-400' : 'bg-amber-400'"></span>
+                Gemini AI
+              </span>
+            </div>
+          }
+        </div>
+        <p class="text-sm text-zinc-400 mt-0.5">Live BloFin futures scanner, order book inspector, and AI scalping desk</p>
       </div>
     </div>
 
-    <div class="flex items-center gap-3">
-      <div class="flex flex-col items-end mr-4">
-        <span class="text-xs uppercase tracking-widest text-zinc-500 font-medium">Account Equity</span>
-        <span class="text-xl font-bold font-mono text-white">{{ (state()?.equity || 0).toLocaleString('en-US', { style: 'currency', currency: 'USD' }) }}</span>
+    <div class="flex items-center gap-2.5 flex-wrap">
+      <div class="flex flex-col items-end mr-2">
+        <span class="text-[10px] uppercase tracking-widest text-zinc-500 font-semibold">Futures Equity</span>
+        <span class="text-lg font-bold font-mono text-white">
+          {{ (state()?.equity || 0).toLocaleString('en-US', { style: 'currency', currency: 'USD' }) }}
+        </span>
       </div>
-      <button 
-        (click)="toggleBot()"
-        [class]="state()?.running ? 'bg-rose-500/10 text-rose-500 border-rose-500/20' : 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'"
-        class="flex items-center gap-2 px-5 py-2.5 rounded-xl border font-semibold transition-all hover:scale-105 active:scale-95"
+
+      <button
+        type="button"
+        (click)="triggerScan()"
+        [disabled]="isScanning()"
+        class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-zinc-800/80 hover:bg-zinc-700/80 text-zinc-200 border border-white/10 text-sm font-medium transition-colors disabled:opacity-50"
       >
-        <mat-icon>{{ state()?.running ? 'stop' : 'play_arrow' }}</mat-icon>
+        <mat-icon class="text-[18px] leading-none w-[18px] h-[18px]" [class.animate-spin]="isScanning()">refresh</mat-icon>
+        {{ isScanning() ? 'Scanning...' : 'Scan' }}
+      </button>
+
+      <button
+        type="button"
+        (click)="openConfig()"
+        class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-zinc-800/80 hover:bg-zinc-700/80 text-zinc-200 border border-white/10 text-sm font-medium transition-colors"
+      >
+        <mat-icon class="text-[18px] leading-none w-[18px] h-[18px]">tune</mat-icon>
+        Parameters
+      </button>
+
+      <button
+        type="button"
+        (click)="toggleBot()"
+        [disabled]="isToggling()"
+        [class]="state()?.running ? 'bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border-rose-500/30' : 'bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border-emerald-500/30'"
+        class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border text-sm font-semibold transition-all disabled:opacity-50"
+      >
+        <mat-icon class="text-[18px] leading-none w-[18px] h-[18px]">{{ state()?.running ? 'stop' : 'play_arrow' }}</mat-icon>
         {{ state()?.running ? 'Stop Bot' : 'Start Bot' }}
       </button>
     </div>
   </header>
 
-  <div *ngIf="isLoading()" class="flex flex-col items-center justify-center py-20 animate-pulse">
-    <mat-icon class="text-white/20 scale-[3] mb-8">query_stats</mat-icon>
-    <p class="text-zinc-500 font-medium">Initializing terminal systems...</p>
-  </div>
-
-  <div *ngIf="error()" class="bg-rose-500/10 border border-rose-500/20 p-4 rounded-xl flex items-center gap-3 text-rose-500">
-    <mat-icon>error_outline</mat-icon>
-    <span>{{ error() }}</span>
-  </div>
-
-  <div *ngIf="!isLoading() && !error()" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-    
-    <!-- Left Column: Active Trade & Log -->
-    <div class="lg:col-span-8 space-y-6">
-      
-      <!-- Active Trade Card -->
-      <section class="bg-zinc-900/50 border border-white/5 rounded-2xl overflow-hidden">
-        <div class="px-6 py-4 border-b border-white/5 flex items-center justify-between bg-white/[0.02]">
-          <h2 class="font-bold flex items-center gap-2">
-            <mat-icon class="text-zinc-400">offline_bolt</mat-icon>
-            Active Position
-          </h2>
-          <span *ngIf="!activeTradeDisplay()" class="text-xs text-zinc-500 font-medium flex items-center gap-1">
-            <span class="w-1.5 h-1.5 rounded-full bg-zinc-700"></span> IDLE
-          </span>
-          <span *ngIf="activeTradeDisplay()" class="text-xs text-emerald-500 font-bold bg-emerald-500/10 px-2 py-0.5 rounded flex items-center gap-1">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> LIVE
-          </span>
-        </div>
-        
-        <div class="p-8">
-          <div *ngIf="!activeTradeDisplay()" class="flex flex-col items-center justify-center py-12 text-zinc-600 grayscale">
-            <mat-icon class="scale-[2.5] mb-6">sensors_off</mat-icon>
-            <p class="font-medium">No active trade detected.</p>
-            <p class="text-sm">Scanning for high-probability flushes...</p>
-          </div>
-
-          <div *ngIf="activeTradeDisplay() as trade" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-            <div class="space-y-1">
-              <span class="text-xs uppercase text-zinc-500 font-bold tracking-wider">Instrument</span>
-              <div class="flex items-center gap-2">
-                <span class="text-2xl font-black italic">{{ trade.instId }}</span>
-                <span [class]="trade.side === 'buy' ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' : 'bg-rose-500/20 text-rose-400 border-rose-500/30'" 
-                      class="text-[10px] uppercase font-bold px-1.5 py-0.5 border rounded">
-                  {{ trade.side === 'buy' ? 'Long' : 'Short' }}
-                </span>
-              </div>
-            </div>
-
-            <div class="space-y-1">
-              <span class="text-xs uppercase text-zinc-500 font-bold tracking-wider">Entry & Mark</span>
-              <div class="font-mono text-lg font-bold">
-                <div class="text-zinc-400 text-sm">E: {{ trade.entryPrice.toFixed(2) }}</div>
-                <div class="text-white">M: {{ trade.markPrice.toFixed(2) }}</div>
-              </div>
-            </div>
-
-            <div class="space-y-1">
-              <span class="text-xs uppercase text-zinc-500 font-bold tracking-wider">Unrealized PnL</span>
-              <div [class]="trade.isProfitable ? 'text-emerald-400' : 'text-rose-400'" class="text-2xl font-black font-mono">
-                {{ trade.upl >= 0 ? '+' : '' }}{{ trade.upl.toFixed(2) }}
-                <span class="text-sm font-bold ml-1">({{ trade.pnlPct }}%)</span>
-              </div>
-            </div>
-
-            <div class="space-y-1">
-              <span class="text-xs uppercase text-zinc-500 font-bold tracking-wider">Duration</span>
-              <div class="flex items-center gap-2 text-xl font-bold text-white">
-                <mat-icon class="text-zinc-500">timer</mat-icon>
-                {{ trade.age }}s <span class="text-xs text-zinc-500 font-medium italic">/ 300s</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Terminal Log -->
-      <section class="bg-zinc-900 border border-white/5 rounded-2xl flex flex-col h-[400px]">
-        <div class="px-6 py-4 border-b border-white/5 flex items-center justify-between bg-black/20">
-          <h2 class="font-bold flex items-center gap-2">
-            <mat-icon class="text-zinc-400">terminal</mat-icon>
-            Live Logs
-          </h2>
-          <span class="text-[10px] font-mono text-zinc-500">SESSION: ACTIVE</span>
-        </div>
-        <div class="flex-1 overflow-y-auto p-4 font-mono text-xs space-y-1.5 custom-scrollbar">
-          @for (log of state()?.logs; track $index) {
-            <div class="flex gap-3 hover:bg-white/5 p-1 rounded group transition-colors">
-              <span class="text-zinc-700 shrink-0 select-none">[{{ 100 - $index }}]</span>
-              <span class="text-zinc-400 group-hover:text-zinc-200">{{ log }}</span>
-            </div>
-          }
-        </div>
-      </section>
+  <!-- Inline Toast Notification -->
+  @if (toast(); as t) {
+    <div
+      class="flex items-center justify-between gap-3 px-4 py-3 rounded-xl border text-sm transition-all"
+      [class]="t.kind === 'error'
+        ? 'bg-rose-500/10 border-rose-500/25 text-rose-300'
+        : t.kind === 'success'
+          ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-300'
+          : 'bg-indigo-500/10 border-indigo-500/25 text-indigo-200'"
+    >
+      <div class="flex items-center gap-2">
+        <mat-icon class="text-[18px] leading-none w-[18px] h-[18px]">
+          {{ t.kind === 'error' ? 'error_outline' : t.kind === 'success' ? 'check_circle' : 'info' }}
+        </mat-icon>
+        <span>{{ t.text }}</span>
+      </div>
+      <button type="button" (click)="dismissToast()" class="text-current/70 hover:text-current">
+        <mat-icon class="text-[16px] leading-none w-[16px] h-[16px]">close</mat-icon>
+      </button>
     </div>
+  }
 
-    <!-- Right Column: Scans & Lessons -->
-    <div class="lg:col-span-4 space-y-6">
-      
-      <!-- Tier 1 Scan Results -->
-      <section class="bg-zinc-900/50 border border-white/5 rounded-2xl overflow-hidden">
-        <div class="px-6 py-3 border-b border-white/5 bg-emerald-500/5 flex items-center justify-between">
-          <h3 class="text-sm font-bold flex items-center gap-2 text-emerald-400 uppercase tracking-tight">
-            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-            Tier 1: Volatility
-          </h3>
-          <span class="text-[10px] text-zinc-500">{{ formatTime(state()?.lastScanTime || 0) }}</span>
-        </div>
-        <div class="divide-y divide-white/5">
-          @for (item of state()?.tier1; track item.instId) {
-            <div class="p-4 flex items-center justify-between hover:bg-white/5 transition-colors cursor-pointer">
-              <div class="space-y-0.5">
-                <div class="font-bold text-white">{{ item.instId }}</div>
-                <div class="text-[10px] text-zinc-500 uppercase font-bold">Vol: {{ item.vol }}</div>
-              </div>
-              <div class="text-right">
-                <div class="text-sm font-black font-mono" [class]="item.chg24h.startsWith('-') ? 'text-rose-400' : 'text-emerald-400'">
-                  {{ item.chg24h }}
+  <!-- Loading -->
+  @if (isLoading()) {
+    <div class="flex flex-col items-center justify-center py-24 animate-pulse">
+      <mat-icon class="text-zinc-700 scale-[2.5] mb-6">query_stats</mat-icon>
+      <p class="text-zinc-500 font-medium">Connecting to KilltradR backend...</p>
+    </div>
+  }
+
+  <!-- Fatal Backend Error -->
+  @if (error() && !isLoading()) {
+    <div class="bg-rose-500/10 border border-rose-500/25 p-5 rounded-xl flex items-center justify-between gap-4 text-rose-300">
+      <div class="flex items-center gap-3">
+        <mat-icon>error_outline</mat-icon>
+        <span>{{ error() }}</span>
+      </div>
+      <button
+        type="button"
+        (click)="refreshStatus(true)"
+        class="px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-xs font-semibold"
+      >
+        Retry
+      </button>
+    </div>
+  }
+
+  <!-- Main Workspace Grid -->
+  @if (!isLoading() && !error()) {
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <!-- Left Column -->
+      <div class="lg:col-span-8 space-y-5">
+        <!-- Active Position & AI Decision Bar -->
+        <section class="bg-zinc-900/50 border border-white/5 rounded-2xl overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-white/5 flex items-center justify-between bg-white/[0.02] gap-3 flex-wrap">
+            <h2 class="text-sm font-bold flex items-center gap-2 text-zinc-100">
+              <mat-icon class="text-emerald-400 text-[18px] leading-none w-[18px] h-[18px]">offline_bolt</mat-icon>
+              Active Position
+            </h2>
+            <div class="flex items-center gap-3">
+              <button
+                type="button"
+                (click)="runAiDecision()"
+                [disabled]="isDeciding()"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/30 text-indigo-300 text-xs font-semibold transition-colors disabled:opacity-50"
+              >
+                <mat-icon class="text-[15px] leading-none w-[15px] h-[15px]" [class.animate-spin]="isDeciding()">psychology</mat-icon>
+                {{ isDeciding() ? 'Evaluating...' : 'Run AI Decision' }}
+              </button>
+
+              @if (activeTradeDisplay()) {
+                <span class="text-[11px] text-emerald-400 font-bold bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded flex items-center gap-1">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> LIVE
+                </span>
+              } @else {
+                <span class="text-[11px] text-zinc-500 font-semibold flex items-center gap-1.5">
+                  <span class="w-1.5 h-1.5 rounded-full bg-zinc-600"></span> IDLE
+                </span>
+              }
+            </div>
+          </div>
+
+          <div class="p-5 space-y-4">
+            @if (activeTradeDisplay(); as trade) {
+              <div class="grid grid-cols-2 md:grid-cols-4 gap-5 items-center">
+                <div class="space-y-1">
+                  <span class="text-[10px] uppercase text-zinc-500 font-bold tracking-wider">Instrument</span>
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-xl font-black italic text-white">{{ trade.instId }}</span>
+                    <span
+                      [class]="trade.side === 'buy'
+                        ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                        : 'bg-rose-500/15 text-rose-400 border-rose-500/30'"
+                      class="text-[10px] uppercase font-bold px-1.5 py-0.5 border rounded"
+                    >
+                      {{ trade.side === 'buy' ? 'Long' : 'Short' }} {{ trade.leverage }}x
+                    </span>
+                  </div>
+                  <div class="text-[11px] text-zinc-500 font-mono">Qty: {{ trade.quantity }}</div>
                 </div>
-                <div class="text-[10px] text-zinc-500 font-mono">F: {{ item.funding }}</div>
+
+                <div class="space-y-1">
+                  <span class="text-[10px] uppercase text-zinc-500 font-bold tracking-wider">Entry / Mark</span>
+                  <div class="font-mono text-sm space-y-0.5">
+                    <div class="text-zinc-400">E: {{ formatPrice(trade.entryPrice) }}</div>
+                    <div class="text-white font-bold">M: {{ formatPrice(trade.markPrice) }}</div>
+                  </div>
+                </div>
+
+                <div class="space-y-1">
+                  <span class="text-[10px] uppercase text-zinc-500 font-bold tracking-wider">Unrealized PnL</span>
+                  <div [class]="trade.isProfitable ? 'text-emerald-400' : 'text-rose-400'" class="text-xl font-black font-mono">
+                    {{ trade.upl >= 0 ? '+' : '' }}{{ trade.upl.toFixed(2) }}
+                    <span class="text-xs font-bold block">({{ trade.pnlPct }}% ROE)</span>
+                  </div>
+                </div>
+
+                <div class="space-y-2">
+                  <div class="flex items-center justify-between text-xs font-mono">
+                    <span class="text-zinc-400">Duration</span>
+                    <span class="text-white font-semibold">{{ trade.age }}s / {{ trade.maxSec }}s</span>
+                  </div>
+                  <div class="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+                    <div
+                      class="h-full transition-all duration-500"
+                      [class]="trade.progressPct > 80 ? 'bg-rose-500' : 'bg-emerald-500'"
+                      [style.width.%]="trade.progressPct"
+                    ></div>
+                  </div>
+                  <button
+                    type="button"
+                    (click)="closeActivePosition()"
+                    [disabled]="isTrading()"
+                    class="w-full py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-400 text-xs font-bold transition-colors disabled:opacity-50"
+                  >
+                    {{ isTrading() ? 'Closing...' : 'Close Position' }}
+                  </button>
+                </div>
               </div>
-            </div>
-          }
-          <div *ngIf="!state()?.tier1?.length" class="p-8 text-center text-zinc-600 italic text-sm">
-            Scanning for tier 1 candidates...
-          </div>
-        </div>
-      </section>
+            } @else {
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 py-3">
+                <div class="flex items-center gap-3 text-zinc-400">
+                  <div class="p-2.5 rounded-xl bg-zinc-800/70 border border-white/5 text-zinc-500">
+                    <mat-icon>sensors_off</mat-icon>
+                  </div>
+                  <div>
+                    <p class="font-semibold text-zinc-200 text-sm">No open position</p>
+                    <p class="text-xs text-zinc-500">
+                      Config: ${{ state()?.config?.notionalPerTrade }} notional · {{ state()?.config?.leverage }}x · {{ state()?.config?.maxTradeDurationSec }}s max hold
+                    </p>
+                  </div>
+                </div>
+                @if (!state()?.connectors?.blofinAuthConfigured) {
+                  <span class="text-[11px] text-amber-300/90 bg-amber-500/10 border border-amber-500/20 px-3 py-1.5 rounded-lg">
+                    Read-only market mode — add BloFin keys in server secrets for live execution
+                  </span>
+                }
+              </div>
+            }
 
-      <!-- Lessons Learned -->
-      <section class="bg-zinc-900/50 border border-white/5 rounded-2xl overflow-hidden">
-        <div class="px-6 py-3 border-b border-white/5 bg-indigo-500/5">
-          <h3 class="text-sm font-bold flex items-center gap-2 text-indigo-400 uppercase tracking-tight">
-            <mat-icon class="text-xs">psychology</mat-icon>
-            AI Meta-Learning
-          </h3>
-        </div>
-        <div class="p-4 space-y-3">
-          @for (lesson of state()?.lessons; track $index) {
-            <div class="text-xs border-l-2 border-indigo-500/30 pl-3 py-1 bg-white/[0.02] rounded-r text-zinc-400 italic">
-              {{ lesson.split(': ')[1] }}
-            </div>
-          }
-          <div *ngIf="!state()?.lessons?.length" class="text-center py-6 text-zinc-600 text-xs italic">
-            Gathering operational intelligence...
+            <!-- Latest AI Decision Strip -->
+            @if (lastDecision(); as dec) {
+              <div class="p-3.5 rounded-xl bg-indigo-500/[0.06] border border-indigo-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="space-y-0.5">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-300">Latest AI Decision</span>
+                    <span
+                      class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded border"
+                      [class]="dec.action === 'enter'
+                        ? (dec.side === 'buy'
+                          ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                          : 'bg-rose-500/15 text-rose-300 border-rose-500/30')
+                        : 'bg-zinc-800 text-zinc-300 border-white/10'"
+                    >
+                      {{ dec.action === 'enter' ? (dec.side + ' ' + dec.instId) : 'IDLE' }}
+                    </span>
+                    @if (dec.confidence !== undefined) {
+                      <span class="text-[11px] font-mono text-indigo-200/80">{{ dec.confidence }}% conf</span>
+                    }
+                  </div>
+                  <p class="text-xs text-zinc-300">{{ dec.rationale }}</p>
+                </div>
+                <span class="text-[10px] font-mono text-zinc-500 shrink-0">{{ formatTime(dec.timestamp) }}</span>
+              </div>
+            }
           </div>
-        </div>
-      </section>
+        </section>
 
-      <!-- Tier 2 Summary -->
-      <div class="p-4 bg-zinc-900 border border-white/5 rounded-2xl">
-         <span class="text-[10px] uppercase font-bold text-zinc-500 tracking-widest block mb-2">Secondary Tier Coverage</span>
-         <div class="flex flex-wrap gap-2">
-           @for (item of state()?.tier2?.slice(0, 8); track item.instId) {
-             <span class="px-2 py-1 bg-zinc-800 text-[10px] font-bold text-zinc-400 rounded-lg border border-white/5">
-               {{ item.instId }} ({{ item.chg24h }})
-             </span>
-           }
-         </div>
+        <!-- Selected Pair Live Market Inspector -->
+        <section class="bg-zinc-900/50 border border-white/5 rounded-2xl overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-white/5 bg-white/[0.02] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <h2 class="text-sm font-bold text-white flex items-center gap-2">
+                <mat-icon class="text-zinc-400 text-[18px] leading-none w-[18px] h-[18px]">candlestick_chart</mat-icon>
+                {{ selectedInstId() || 'Select a Market Pair' }}
+              </h2>
+              @if (marketSnapshot(); as snap) {
+                <span
+                  class="text-xs font-mono font-bold px-2 py-0.5 rounded"
+                  [class]="snap.chg24hPct >= 0 ? 'bg-emerald-500/10 text-emerald-400' : 'bg-rose-500/10 text-rose-400'"
+                >
+                  {{ snap.chg24hPct >= 0 ? '+' : '' }}{{ snap.chg24hPct.toFixed(2) }}%
+                </span>
+              }
+            </div>
+
+            <div class="flex items-center gap-1.5 flex-wrap">
+              @for (tf of ['1m', '5m', '15m', '1H']; track tf) {
+                <button
+                  type="button"
+                  (click)="setTimeframe($any(tf))"
+                  class="px-2.5 py-1 rounded-md text-[11px] font-mono font-semibold border transition-colors"
+                  [class]="selectedBar() === tf
+                    ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                    : 'bg-zinc-800/60 text-zinc-400 border-white/5 hover:text-zinc-200'"
+                >
+                  {{ tf }}
+                </button>
+              }
+
+              <button
+                type="button"
+                (click)="analyzeSelectedPair()"
+                [disabled]="isAnalyzing() || !selectedInstId()"
+                class="ml-1 inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/30 text-indigo-300 text-xs font-semibold disabled:opacity-50"
+              >
+                <mat-icon class="text-[14px] leading-none w-[14px] h-[14px]" [class.animate-spin]="isAnalyzing()">auto_awesome</mat-icon>
+                {{ isAnalyzing() ? 'Analyzing...' : 'Analyze with AI' }}
+              </button>
+            </div>
+          </div>
+
+          <div class="p-5">
+            @if (isLoadingMarket() && !marketSnapshot()) {
+              <div class="py-12 text-center text-zinc-500 text-sm">Loading BloFin order book & candles...</div>
+            } @else if (marketSnapshot(); as snap) {
+              <!-- Key Metrics Row -->
+              <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-5">
+                <div class="p-3 rounded-xl bg-black/25 border border-white/5">
+                  <div class="text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">Last</div>
+                  <div class="font-mono text-sm font-bold text-white mt-0.5">{{ formatPrice(snap.lastPrice) }}</div>
+                </div>
+                <div class="p-3 rounded-xl bg-black/25 border border-white/5">
+                  <div class="text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">Mark</div>
+                  <div class="font-mono text-sm font-bold text-zinc-200 mt-0.5">{{ formatPrice(snap.markPrice) }}</div>
+                </div>
+                <div class="p-3 rounded-xl bg-black/25 border border-white/5">
+                  <div class="text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">24h Vol</div>
+                  <div class="font-mono text-sm font-bold text-zinc-200 mt-0.5">{{ formatCompactUsd(snap.vol24h) }}</div>
+                </div>
+                <div class="p-3 rounded-xl bg-black/25 border border-white/5">
+                  <div class="text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">Funding</div>
+                  <div class="font-mono text-sm font-bold text-zinc-200 mt-0.5">{{ snap.fundingRate }}</div>
+                </div>
+                <div class="p-3 rounded-xl bg-black/25 border border-white/5">
+                  <div class="text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">Spread</div>
+                  <div class="font-mono text-sm font-bold text-zinc-200 mt-0.5">{{ snap.spreadPct.toFixed(4) }}%</div>
+                </div>
+              </div>
+
+              <!-- Chart + Order Book Grid -->
+              <div class="grid grid-cols-1 md:grid-cols-12 gap-5">
+                <!-- Sparkline Chart -->
+                <div class="md:col-span-7 space-y-3">
+                  <div class="p-3.5 rounded-xl bg-black/30 border border-white/5">
+                    <div class="flex items-center justify-between text-[11px] font-mono text-zinc-500 mb-2">
+                      <span>{{ snap.instId }} · {{ selectedBar() }} close curve</span>
+                      <span>24h range: {{ formatPrice(snap.low24h) }} – {{ formatPrice(snap.high24h) }}</span>
+                    </div>
+                    @if (sparklinePath(); as spark) {
+                      <svg viewBox="0 0 420 110" class="w-full h-28 overflow-visible" preserveAspectRatio="none">
+                        <defs>
+                          <linearGradient id="sparkFill" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" [attr.stop-color]="spark.isUp ? '#10b981' : '#f43f5e'" stop-opacity="0.28"></stop>
+                            <stop offset="100%" [attr.stop-color]="spark.isUp ? '#10b981' : '#f43f5e'" stop-opacity="0"></stop>
+                          </linearGradient>
+                        </defs>
+                        <path [attr.d]="spark.area" fill="url(#sparkFill)"></path>
+                        <path
+                          [attr.d]="spark.line"
+                          fill="none"
+                          [attr.stroke]="spark.isUp ? '#34d399' : '#fb7185'"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        ></path>
+                      </svg>
+                    } @else {
+                      <div class="h-28 flex items-center justify-center text-xs text-zinc-600">No candle history available</div>
+                    }
+                  </div>
+
+                  <!-- Quick Manual Execution Controls -->
+                  <div class="grid grid-cols-2 gap-3">
+                    <button
+                      type="button"
+                      (click)="openManualTrade('buy')"
+                      [disabled]="isTrading() || !state()?.connectors?.blofinAuthConfigured || !!activeTradeDisplay()"
+                      class="flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-400 text-xs font-bold uppercase tracking-wider transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                      <mat-icon class="text-[16px] leading-none w-[16px] h-[16px]">trending_up</mat-icon>
+                      Long Market (${{ state()?.config?.notionalPerTrade }})
+                    </button>
+                    <button
+                      type="button"
+                      (click)="openManualTrade('sell')"
+                      [disabled]="isTrading() || !state()?.connectors?.blofinAuthConfigured || !!activeTradeDisplay()"
+                      class="flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-400 text-xs font-bold uppercase tracking-wider transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                      <mat-icon class="text-[16px] leading-none w-[16px] h-[16px]">trending_down</mat-icon>
+                      Short Market (${{ state()?.config?.notionalPerTrade }})
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Order Book Depth -->
+                <div class="md:col-span-5 p-3.5 rounded-xl bg-black/30 border border-white/5 space-y-2.5">
+                  <div class="flex items-center justify-between text-[10px] uppercase tracking-wider text-zinc-500 font-bold">
+                    <span>Order Book (Top 5)</span>
+                    <span>Size</span>
+                  </div>
+
+                  <div class="space-y-1">
+                    @for (ask of snap.asks.slice().reverse(); track $index) {
+                      <div class="relative flex items-center justify-between px-2 py-1 rounded text-xs font-mono overflow-hidden">
+                        <div class="absolute right-0 top-0 bottom-0 bg-rose-500/10" [style.width.%]="levelWidthPct(ask.size)"></div>
+                        <span class="relative text-rose-400">{{ formatPrice(ask.price) }}</span>
+                        <span class="relative text-zinc-300">{{ ask.size }}</span>
+                      </div>
+                    }
+                  </div>
+
+                  <div class="py-1 text-center text-[11px] font-mono text-zinc-400 border-y border-white/5">
+                    Mid {{ formatPrice(snap.markPrice) }}
+                  </div>
+
+                  <div class="space-y-1">
+                    @for (bid of snap.bids; track $index) {
+                      <div class="relative flex items-center justify-between px-2 py-1 rounded text-xs font-mono overflow-hidden">
+                        <div class="absolute right-0 top-0 bottom-0 bg-emerald-500/10" [style.width.%]="levelWidthPct(bid.size)"></div>
+                        <span class="relative text-emerald-400">{{ formatPrice(bid.price) }}</span>
+                        <span class="relative text-zinc-300">{{ bid.size }}</span>
+                      </div>
+                    }
+                  </div>
+                </div>
+              </div>
+
+              <!-- AI Pair Analysis Result -->
+              @if (marketAnalysis(); as analysis) {
+                <div class="mt-4 p-4 rounded-xl bg-indigo-500/[0.07] border border-indigo-500/25 space-y-2">
+                  <div class="flex items-center justify-between gap-2 flex-wrap">
+                    <div class="flex items-center gap-2">
+                      <span class="text-xs font-bold text-indigo-300 uppercase tracking-wider">Gemini Thesis · {{ analysis.instId }}</span>
+                      <span
+                        class="text-[10px] font-bold uppercase px-2 py-0.5 rounded border"
+                        [class]="analysis.bias === 'long'
+                          ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                          : analysis.bias === 'short'
+                            ? 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+                            : 'bg-zinc-800 text-zinc-300 border-white/10'"
+                      >
+                        {{ analysis.bias }} · {{ analysis.confidence }}%
+                      </span>
+                    </div>
+                    <span class="text-[10px] font-mono text-zinc-500">{{ formatTime(analysis.timestamp) }}</span>
+                  </div>
+                  <p class="text-xs text-zinc-200 leading-relaxed">{{ analysis.summary }}</p>
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px] pt-1">
+                    <div class="bg-black/25 rounded-lg p-2 border border-white/5">
+                      <span class="text-zinc-500 uppercase font-bold block text-[9px]">Entry Zone</span>
+                      <span class="text-zinc-200 font-mono">{{ analysis.entryZone }}</span>
+                    </div>
+                    <div class="bg-black/25 rounded-lg p-2 border border-white/5">
+                      <span class="text-zinc-500 uppercase font-bold block text-[9px]">Invalidation</span>
+                      <span class="text-zinc-200 font-mono">{{ analysis.invalidation }}</span>
+                    </div>
+                    <div class="bg-black/25 rounded-lg p-2 border border-white/5">
+                      <span class="text-zinc-500 uppercase font-bold block text-[9px]">Risk Note</span>
+                      <span class="text-zinc-300">{{ analysis.riskNote }}</span>
+                    </div>
+                  </div>
+                </div>
+              }
+            } @else {
+              <div class="py-12 text-center text-zinc-500 text-sm">
+                Click any pair from the market scanner on the right to inspect live candles, order book depth, and run Gemini AI analysis.
+              </div>
+            }
+          </div>
+        </section>
+
+        <!-- Tabbed Feed: Logs | Trade History | AI Meta-Learning -->
+        <section class="bg-zinc-900/70 border border-white/5 rounded-2xl flex flex-col h-[340px] overflow-hidden">
+          <div class="px-5 py-2.5 border-b border-white/5 bg-black/20 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-1">
+              <button
+                type="button"
+                (click)="activeTab.set('logs')"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors"
+                [class]="activeTab() === 'logs' ? 'bg-white/10 text-white' : 'text-zinc-400 hover:text-zinc-200'"
+              >
+                Live Logs ({{ state()?.logs?.length || 0 }})
+              </button>
+              <button
+                type="button"
+                (click)="activeTab.set('history')"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors"
+                [class]="activeTab() === 'history' ? 'bg-white/10 text-white' : 'text-zinc-400 hover:text-zinc-200'"
+              >
+                Trade History ({{ state()?.tradeHistory?.length || 0 }})
+              </button>
+              <button
+                type="button"
+                (click)="activeTab.set('lessons')"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors"
+                [class]="activeTab() === 'lessons' ? 'bg-white/10 text-white' : 'text-zinc-400 hover:text-zinc-200'"
+              >
+                Meta-Learning ({{ state()?.lessons?.length || 0 }})
+              </button>
+            </div>
+
+            @if (activeTab() === 'logs') {
+              <button
+                type="button"
+                (click)="clearLogs()"
+                class="text-[11px] font-medium text-zinc-500 hover:text-zinc-300"
+              >
+                Clear
+              </button>
+            }
+          </div>
+
+          <div class="flex-1 overflow-y-auto p-4 custom-scrollbar">
+            @if (activeTab() === 'logs') {
+              <div class="font-mono text-xs space-y-1.5">
+                @for (log of state()?.logs; track $index) {
+                  <div class="flex gap-3 hover:bg-white/5 px-2 py-1 rounded transition-colors">
+                    <span class="text-zinc-600 shrink-0 select-none">#{{ (state()?.logs?.length || 0) - $index }}</span>
+                    <span class="text-zinc-300 break-words">{{ log }}</span>
+                  </div>
+                } @empty {
+                  <div class="py-12 text-center text-zinc-600 italic">No events logged yet.</div>
+                }
+              </div>
+            }
+
+            @if (activeTab() === 'history') {
+              <div class="overflow-x-auto">
+                @if ((state()?.tradeHistory?.length || 0) > 0) {
+                  <table class="w-full text-xs font-mono text-left">
+                    <thead class="text-[10px] uppercase text-zinc-500 border-b border-white/5">
+                      <tr>
+                        <th class="py-2 pr-3">Pair</th>
+                        <th class="py-2 pr-3">Side</th>
+                        <th class="py-2 pr-3">Entry</th>
+                        <th class="py-2 pr-3">Exit</th>
+                        <th class="py-2 pr-3">PnL</th>
+                        <th class="py-2">Reason</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-white/5">
+                      @for (t of state()?.tradeHistory; track t.closedAt) {
+                        <tr class="hover:bg-white/[0.02]">
+                          <td class="py-2.5 pr-3 font-bold text-white">{{ t.instId }}</td>
+                          <td class="py-2.5 pr-3 uppercase" [class]="t.side === 'buy' ? 'text-emerald-400' : 'text-rose-400'">
+                            {{ t.side === 'buy' ? 'Long' : 'Short' }}
+                          </td>
+                          <td class="py-2.5 pr-3 text-zinc-300">{{ formatPrice(t.entryPrice) }}</td>
+                          <td class="py-2.5 pr-3 text-zinc-300">{{ formatPrice(t.exitPrice) }}</td>
+                          <td class="py-2.5 pr-3 font-bold" [class]="t.pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'">
+                            {{ t.pnl >= 0 ? '+' : '' }}{{ t.pnl.toFixed(2) }}
+                          </td>
+                          <td class="py-2.5 text-zinc-400 font-sans">{{ t.reason }}</td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                } @else {
+                  <div class="py-12 text-center text-zinc-600 text-xs italic">
+                    Closed positions from this session will appear here.
+                  </div>
+                }
+              </div>
+            }
+
+            @if (activeTab() === 'lessons') {
+              <div class="space-y-3">
+                <form (ngSubmit)="addLesson()" class="flex gap-2">
+                  <input
+                    type="text"
+                    name="newLesson"
+                    [(ngModel)]="newLessonText"
+                    placeholder="Add a rule or lesson for Gemini to respect on future entries..."
+                    class="flex-1 px-3 py-2 rounded-lg bg-zinc-950 border border-white/10 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-indigo-500/50"
+                  />
+                  <button
+                    type="submit"
+                    class="px-3.5 py-2 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-500/30 text-indigo-200 text-xs font-semibold shrink-0"
+                  >
+                    Add Rule
+                  </button>
+                </form>
+
+                <div class="space-y-2">
+                  @for (lesson of state()?.lessons; track $index) {
+                    <div class="flex items-start justify-between gap-3 text-xs border-l-2 border-indigo-500/40 pl-3 pr-2 py-2 bg-white/[0.02] rounded-r-lg text-zinc-300">
+                      <span>{{ lessonText(lesson) }}</span>
+                      <button
+                        type="button"
+                        (click)="deleteLesson($index)"
+                        class="text-zinc-500 hover:text-rose-400 shrink-0"
+                        title="Delete rule"
+                      >
+                        <mat-icon class="text-[15px] leading-none w-[15px] h-[15px]">delete_outline</mat-icon>
+                      </button>
+                    </div>
+                  } @empty {
+                    <div class="py-8 text-center text-zinc-600 text-xs italic">
+                      No rules recorded yet. Add one above or let closed trades populate insights automatically.
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        </section>
       </div>
 
+      <!-- Right Column: Market Scanner -->
+      <div class="lg:col-span-4 space-y-5">
+        <!-- Tier 1 Candidates -->
+        <section class="bg-zinc-900/50 border border-white/5 rounded-2xl overflow-hidden">
+          <div class="px-5 py-3 border-b border-white/5 bg-emerald-500/[0.06] flex items-center justify-between">
+            <h3 class="text-xs font-bold flex items-center gap-2 text-emerald-400 uppercase tracking-wider">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              Tier 1: High Volatility
+            </h3>
+            <span class="text-[10px] font-mono text-zinc-400">{{ formatTime(state()?.lastScanTime) }}</span>
+          </div>
+
+          <div class="divide-y divide-white/5 max-h-[380px] overflow-y-auto custom-scrollbar">
+            @for (item of state()?.tier1; track item.instId) {
+              <button
+                type="button"
+                (click)="selectPair(item.instId)"
+                class="w-full text-left p-4 flex items-center justify-between transition-colors"
+                [class]="isSelected(item) ? 'bg-emerald-500/10' : 'hover:bg-white/[0.04]'"
+              >
+                <div class="space-y-0.5">
+                  <div class="flex items-center gap-2">
+                    <span class="font-bold text-sm text-white">{{ item.instId }}</span>
+                    @if (isSelected(item)) {
+                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                    }
+                  </div>
+                  <div class="text-[10px] text-zinc-500 font-mono">
+                    Px: {{ formatPrice(item.price) }} · Vol: {{ formatCompactUsd(item.volNum) }}
+                  </div>
+                </div>
+                <div class="text-right">
+                  <div class="text-sm font-black font-mono" [class]="item.chgNum < 0 ? 'text-rose-400' : 'text-emerald-400'">
+                    {{ item.chg24h }}
+                  </div>
+                  <div class="text-[10px] text-zinc-500 font-mono">F: {{ item.funding }}</div>
+                </div>
+              </button>
+            } @empty {
+              <div class="p-8 text-center text-zinc-500 text-xs">
+                No extreme volatility pairs right now. Explore Tier 2 below or hit Scan.
+              </div>
+            }
+          </div>
+        </section>
+
+        <!-- Tier 2 Candidates -->
+        <section class="bg-zinc-900/50 border border-white/5 rounded-2xl overflow-hidden">
+          <div class="px-5 py-3 border-b border-white/5 bg-white/[0.02] flex items-center justify-between">
+            <h3 class="text-xs font-bold text-zinc-300 uppercase tracking-wider">Tier 2: Momentum Watch</h3>
+            <span class="text-[10px] font-mono text-zinc-500">{{ state()?.tier2?.length || 0 }} pairs</span>
+          </div>
+          <div class="p-3.5 grid grid-cols-2 gap-2 max-h-[290px] overflow-y-auto custom-scrollbar">
+            @for (item of state()?.tier2; track item.instId) {
+              <button
+                type="button"
+                (click)="selectPair(item.instId)"
+                class="p-2.5 rounded-xl border text-left transition-colors"
+                [class]="isSelected(item)
+                  ? 'bg-emerald-500/10 border-emerald-500/30'
+                  : 'bg-zinc-800/40 border-white/5 hover:bg-zinc-800/80'"
+              >
+                <div class="text-xs font-bold text-white truncate">{{ item.instId }}</div>
+                <div class="flex items-center justify-between mt-1 font-mono text-[10px]">
+                  <span class="text-zinc-400">{{ formatPrice(item.price) }}</span>
+                  <span [class]="item.chgNum < 0 ? 'text-rose-400' : 'text-emerald-400'" class="font-bold">
+                    {{ item.chg24h }}
+                  </span>
+                </div>
+              </button>
+            } @empty {
+              <div class="col-span-2 py-6 text-center text-zinc-600 text-xs italic">Waiting for scan results...</div>
+            }
+          </div>
+        </section>
+
+        <!-- Compact Meta-Learning Summary -->
+        <section class="bg-zinc-900/50 border border-white/5 rounded-2xl overflow-hidden">
+          <div class="px-5 py-3 border-b border-white/5 bg-indigo-500/[0.06] flex items-center justify-between">
+            <h3 class="text-xs font-bold flex items-center gap-1.5 text-indigo-300 uppercase tracking-wider">
+              <mat-icon class="text-[15px] leading-none w-[15px] h-[15px]">psychology</mat-icon>
+              Active Guardrails
+            </h3>
+            <button type="button" (click)="activeTab.set('lessons')" class="text-[10px] text-indigo-300 hover:underline">
+              Manage
+            </button>
+          </div>
+          <div class="p-4 space-y-2.5">
+            @for (lesson of state()?.lessons?.slice(0, 4); track $index) {
+              <div class="text-xs border-l-2 border-indigo-500/40 pl-3 py-1 bg-white/[0.02] rounded-r text-zinc-300">
+                {{ lessonText(lesson) }}
+              </div>
+            } @empty {
+              <div class="text-center py-4 text-zinc-600 text-xs italic">
+                Add guardrails in the Meta-Learning tab to guide Gemini AI entries.
+              </div>
+            }
+          </div>
+        </section>
+      </div>
     </div>
-  </div>
+  }
 </div>
 
+<!-- Parameters Modal (No API Keys) -->
+@if (showConfig()) {
+  <div class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-zinc-900 border border-white/10 rounded-2xl shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-white/5 flex items-center justify-between">
+        <h3 class="font-bold text-white flex items-center gap-2">
+          <mat-icon class="text-emerald-400 text-[20px] leading-none w-[20px] h-[20px]">tune</mat-icon>
+          Bot Execution Parameters
+        </h3>
+        <button type="button" (click)="closeConfig()" class="text-zinc-500 hover:text-white">
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+
+      <form (ngSubmit)="saveConfig()" class="p-5 space-y-4">
+        <div class="grid grid-cols-2 gap-3">
+          <label class="space-y-1">
+            <span class="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">Notional ($)</span>
+            <input
+              type="number"
+              name="notionalPerTrade"
+              [(ngModel)]="configDraft.notionalPerTrade"
+              min="10"
+              max="100000"
+              class="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-white/10 text-sm font-mono text-white"
+            />
+          </label>
+          <label class="space-y-1">
+            <span class="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">Leverage (x)</span>
+            <input
+              type="number"
+              name="leverage"
+              [(ngModel)]="configDraft.leverage"
+              min="1"
+              max="100"
+              class="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-white/10 text-sm font-mono text-white"
+            />
+          </label>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <label class="space-y-1">
+            <span class="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">Max Hold (sec)</span>
+            <input
+              type="number"
+              name="maxTradeDurationSec"
+              [(ngModel)]="configDraft.maxTradeDurationSec"
+              min="30"
+              max="86400"
+              class="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-white/10 text-sm font-mono text-white"
+            />
+          </label>
+          <label class="space-y-1">
+            <span class="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">Min 24h Vol ($)</span>
+            <input
+              type="number"
+              name="minVolumeUsd"
+              [(ngModel)]="configDraft.minVolumeUsd"
+              min="100000"
+              step="500000"
+              class="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-white/10 text-sm font-mono text-white"
+            />
+          </label>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <label class="space-y-1">
+            <span class="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">Major Trail (%)</span>
+            <input
+              type="number"
+              name="trailMajorPct"
+              [(ngModel)]="trailMajorPctDisplay"
+              min="0.1"
+              max="25"
+              step="0.1"
+              class="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-white/10 text-sm font-mono text-white"
+            />
+          </label>
+          <label class="space-y-1">
+            <span class="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">Alt Trail (%)</span>
+            <input
+              type="number"
+              name="trailAltPct"
+              [(ngModel)]="trailAltPctDisplay"
+              min="0.1"
+              max="25"
+              step="0.1"
+              class="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-white/10 text-sm font-mono text-white"
+            />
+          </label>
+        </div>
+
+        <p class="text-[11px] text-zinc-500 leading-relaxed">
+          Exchange and AI credentials are loaded exclusively from your project's server secrets.
+        </p>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button
+            type="button"
+            (click)="closeConfig()"
+            class="px-4 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            [disabled]="isSavingConfig()"
+            class="px-4 py-2 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-bold disabled:opacity-50"
+          >
+            {{ isSavingConfig() ? 'Saving...' : 'Save Parameters' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
 <style>
-.custom-scrollbar::-webkit-scrollbar {
-  width: 6px;
-}
-.custom-scrollbar::-webkit-scrollbar-track {
-  background: transparent;
-}
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(255,255,255,0.05);
-  border-radius: 10px;
-}
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(255,255,255,0.1);
-}
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+  }
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.16);
+  }
 </style>

@@ -14,11 +14,16 @@
           "options": {
             "outputPath": {
               "base": "./dist",
-              "browser": "."
+              "browser": "browser"
             },
             "browser": "index.ts",
+            "index": "index.html",
             "tsConfig": "tsconfig.json",
+            "styles": [
+              "index.css"
+            ],
             "server": "src/main.server.ts",
+            "outputMode": "server",
             "ssr": {
               "entry": "src/server.ts"
             },
@@ -31,8 +36,7 @@
             "development": {
               "optimization": false,
               "extractLicenses": false,
-              "sourceMap": true,
-              "externalDependencies": ["@google/generative-ai"]
+              "sourceMap": true
             }
           },
           "defaultConfiguration": "production"
@@ -40,6 +44,7 @@
         "serve": {
           "builder": "@angular/build:dev-server",
           "options": {
+            "host": "0.0.0.0",
             "port": 3000
           },
           "configurations": {
